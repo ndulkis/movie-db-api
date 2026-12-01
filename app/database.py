@@ -15,5 +15,5 @@ movies = client[settings.db_name]["movies"]
 
 async def create_indexes():
     await movies.create_index([("title", "text")])  # search by title
-    await movies.create_index("genre")              # filter by genre
+    await movies.create_index("genres")              # filter by genre
     await movies.create_index("release_date")       # filter/sort by year
