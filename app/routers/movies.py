@@ -2,42 +2,54 @@ from fastapi import APIRouter, HTTPException
 from bson import ObjectId
 from app.database import movies as movies_collection
 from app.pydantic_schemas.movie import MovieCreate, MovieUpdate
+import re
 
 router = APIRouter(prefix="/api/v1/movies", tags=[  "Movies"])
 
 
 @router.get("/")
-async def get_movies():
+async def get_movies(title: str | None = None):
 
-    movies = await movies_collection.find().to_list(length=100)
+    query = {}
+
+    if title:
+        query["title"] = {
+            "$regex": re.escape(title),
+            "$options": "i"
+        }
+
+    movies = await movies_collection.find(query).to_list(length=100)
 
     for movie in movies:
         movie["id"] = str(movie.pop("_id"))
 
     return movies
+
+
 # Get specific movie endpt
-@router.get("/{movie_id}")
-async def get_movie(movie_id: str):
 
-    if not ObjectId.is_valid(movie_id):
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid movie ID"
-        )
+@router.get("/")
+async def get_movies(title: str | None = None, genre: str | None = None):
 
-    movie = await movies_collection.find_one(
-        {"_id": ObjectId(movie_id)}
-    )
+    query = {}
 
-    if movie is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Movie not found"
-        )
+    if title:
+        query["title"] = {
+            "$regex": re.escape(title),
+            "$options": "i"
+        }
 
-    movie["id"] = str(movie.pop("_id"))
+    if genre:
+        query["genres"] = genre
 
-    return movie
+    movies = await movies_collection.find(query).to_list(length=100)
+
+    for movie in movies:
+        movie["id"] = str(movie.pop("_id"))
+
+    return movies
+
+
 
 #Create a movie endpt
 @router.post("/", status_code=201)
