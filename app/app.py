@@ -4,6 +4,8 @@ from fastapi import FastAPI
 
 from app.database import create_indexes
 from app.routers import movies
+from app.database import client
+from pymongo.errors import PyMongoError
 
 
 @asynccontextmanager
