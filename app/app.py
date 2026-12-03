@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.database import create_indexes
-from app.routers import movies
+from app.routers import movies, users
 from app.database import client
 from pymongo.errors import PyMongoError
 
@@ -16,8 +16,10 @@ async def lifespan(app):
 
 app = FastAPI(lifespan=lifespan)
 
-# bring in all routes from movies router file
+# bring in all routes from movies and users router files
+
 app.include_router(movies.router)
+app.include_router(users.router)
 
 
 @app.get("/")

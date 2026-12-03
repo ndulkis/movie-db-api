@@ -10,10 +10,17 @@ class Settings(BaseSettings):
 
 settings = Settings()
 client = AsyncIOMotorClient(settings.mongo_uri)
+
 movies = client[settings.db_name]["movies"]
+users = client[settings.db_name]["users"]
 
 
 async def create_indexes():
-    await movies.create_index([("title", "text")])  # search by title
-    await movies.create_index("genres")              # filter by genre
-    await movies.create_index("release_date")       # filter/sort by year
+
+    # Movie indexes
+    await movies.create_index([("title", "text")])
+    await movies.create_index("genres")
+    await movies.create_index("release_date")
+
+    # User indexes
+    await users.create_index("username", unique=True)

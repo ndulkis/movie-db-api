@@ -1,35 +1,22 @@
-from fastapi import APIRouter, HTTPException
+import re
+from fastapi import APIRouter, HTTPException, Query
 from bson import ObjectId
 from app.database import movies as movies_collection
 from app.pydantic_schemas.movie import MovieCreate, MovieUpdate
-import re
 
-router = APIRouter(prefix="/api/v1/movies", tags=[  "Movies"])
-
-
-@router.get("/")
-async def get_movies(title: str | None = None):
-
-    query = {}
-
-    if title:
-        query["title"] = {
-            "$regex": re.escape(title),
-            "$options": "i"
-        }
-
-    movies = await movies_collection.find(query).to_list(length=100)
-
-    for movie in movies:
-        movie["id"] = str(movie.pop("_id"))
-
-    return movies
+router = APIRouter(prefix="/api/v1/movies", tags=["Movies"])
 
 
-# Get specific movie endpt
+# Get movies with filtering and pagination
 
 @router.get("/")
-async def get_movies(title: str | None = None, genre: str | None = None):
+async def get_movies(
+    title: str | None = None,
+    genre: str | None = None,
+    year: int | None = Query(default=None, ge=1, le=9999),
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=20, ge=1, le=100)
+):
 
     query = {}
 
@@ -42,7 +29,15 @@ async def get_movies(title: str | None = None, genre: str | None = None):
     if genre:
         query["genres"] = genre
 
-    movies = await movies_collection.find(query).to_list(length=100)
+    if year is not None:
+        query["release_date"] = {
+            "$gte": f"{year:04d}-01-01",
+            "$lte": f"{year:04d}-12-31"
+        }
+
+    skip = (page - 1) * limit
+
+    movies = await movies_collection.find(query).sort("_id", 1).skip(skip).limit(limit).to_list(length=limit)
 
     for movie in movies:
         movie["id"] = str(movie.pop("_id"))
@@ -50,8 +45,34 @@ async def get_movies(title: str | None = None, genre: str | None = None):
     return movies
 
 
+# Get specific movie endpoint
 
-#Create a movie endpt
+@router.get("/{movie_id}")
+async def get_movie(movie_id: str):
+
+    if not ObjectId.is_valid(movie_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid movie ID"
+        )
+
+    movie = await movies_collection.find_one(
+        {"_id": ObjectId(movie_id)}
+    )
+
+    if movie is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Movie not found"
+        )
+
+    movie["id"] = str(movie.pop("_id"))
+
+    return movie
+
+
+# Create a movie endpoint
+
 @router.post("/", status_code=201)
 async def create_movie(movie: MovieCreate):
 
@@ -67,7 +88,8 @@ async def create_movie(movie: MovieCreate):
     }
 
 
-#update 1 movie endpt
+# Update a movie endpoint
+
 @router.patch("/{movie_id}")
 async def update_movie(movie_id: str, movie: MovieUpdate):
 
@@ -109,7 +131,7 @@ async def update_movie(movie_id: str, movie: MovieUpdate):
     return updated_movie
 
 
-# Delete Endpt
+# Delete a movie endpoint
 
 @router.delete("/{movie_id}", status_code=204)
 async def delete_movie(movie_id: str):
