@@ -16,6 +16,7 @@ client = AsyncIOMotorClient(settings.mongo_uri)
 
 movies = client[settings.db_name]["movies"]
 users = client[settings.db_name]["users"]
+reviews = client[settings.db_name]["reviews"]
 
 
 async def create_indexes():
@@ -27,3 +28,7 @@ async def create_indexes():
 
     # User indexes
     await users.create_index("username", unique=True)
+
+    # Review indexes
+    await reviews.create_index([("movie_id", 1), ("user_id", 1)], unique=True)
+    await reviews.create_index("movie_id")

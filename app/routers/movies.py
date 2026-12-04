@@ -1,7 +1,8 @@
 import re
 from fastapi import APIRouter, Depends, HTTPException, Query
 from bson import ObjectId
-from app.database import movies as movies_collection
+from pymongo.errors import OperationFailure
+from app.database import client, movies as movies_collection, reviews as reviews_collection
 from app.pydantic_schemas.movie import MovieCreate, MovieUpdate
 from app.security import require_admin
 
@@ -143,11 +144,25 @@ async def delete_movie(movie_id: str):
             detail="Invalid movie ID"
         )
 
-    result = await movies_collection.delete_one(
-        {"_id": ObjectId(movie_id)}
-    )
+    # Delete the movie and its reviews together so no orphaned reviews remain
+    async def delete_movie_and_reviews(session=None):
+        result = await movies_collection.delete_one({"_id": ObjectId(movie_id)}, session=session)
+        if result.deleted_count:
+            await reviews_collection.delete_many({"movie_id": ObjectId(movie_id)}, session=session)
+        return result.deleted_count
 
-    if result.deleted_count == 0:
+    try:
+        async with await client.start_session() as session:
+            async with session.start_transaction():
+                deleted_count = await delete_movie_and_reviews(session)
+
+    except OperationFailure as e:
+        # Code 20 (IllegalOperation): standalone server without transaction support
+        if e.code != 20:
+            raise
+        deleted_count = await delete_movie_and_reviews()
+
+    if deleted_count == 0:
         raise HTTPException(
             status_code=404,
             detail="Movie not found"

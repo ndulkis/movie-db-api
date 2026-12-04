@@ -11,7 +11,7 @@ import httpx  # noqa: E402
 import pytest  # noqa: E402
 
 from app.app import app  # noqa: E402
-from app.database import client, create_indexes, movies, settings, users  # noqa: E402
+from app.database import client, create_indexes, movies, reviews, settings, users  # noqa: E402
 from app.security import hash_password  # noqa: E402
 
 
@@ -26,6 +26,7 @@ async def test_database():
 async def clean_collections():
     await movies.delete_many({})
     await users.delete_many({})
+    await reviews.delete_many({})
 
 
 @pytest.fixture
