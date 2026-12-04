@@ -5,6 +5,11 @@ from dotenv import load_dotenv
 # Must run before importing app: force a separate test database.
 load_dotenv()
 os.environ["DB_NAME"] = os.getenv("TEST_DB_NAME", "movie_db_test")
+
+# Tests wipe and drop this database, so refuse to run against anything not named *_test
+if not os.environ["DB_NAME"].endswith("_test"):
+    raise RuntimeError(f"TEST_DB_NAME must end in '_test' (got {os.environ['DB_NAME']!r})")
+
 os.environ.setdefault("JWT_SECRET_KEY", "test-secret-key-not-for-production")
 
 import httpx  # noqa: E402
