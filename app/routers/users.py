@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.concurrency import run_in_threadpool
 from pymongo.errors import DuplicateKeyError
 from app.database import users as users_collection
 from app.pydantic_schemas.user import UserCreate, UserLogin
@@ -12,7 +13,8 @@ async def register_user(user: UserCreate):
 
     user_data = {
         "username": user.username,
-        "password_hash": hash_password(user.password),
+        # Argon2 takes ~20 ms of CPU, so run it in a thread instead of blocking other requests
+        "password_hash": await run_in_threadpool(hash_password, user.password),
         "role": "user"
     }
 
@@ -37,7 +39,7 @@ async def login_user(credentials: UserLogin):
 
     user = await users_collection.find_one({"username": credentials.username})
 
-    if user is None or not verify_password(credentials.password, user["password_hash"]):
+    if user is None or not await run_in_threadpool(verify_password, credentials.password, user["password_hash"]):
         raise HTTPException(
             status_code=401,
             detail="Invalid username or password"
