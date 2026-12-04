@@ -1,2 +1,69 @@
 # movie-db-api
-Our Movie Database API lets users browse, search, and manage movies. Each stores title, release date, genre, director, actors, description, duration, and rating. REST endpoints list, search by title/genre, view, add, update, and delete movies. MongoDB stores data, indexed on title and release year for faster searches.
+Our Movie Database API lets users browse, search, and manage movies. Each movie stores title, release date, genres, director, actors, description, and duration. Registered users can post one review (rating 1–5 plus a comment) per movie. REST endpoints list, search by title/genre/year, view, add, update, and delete movies, and manage reviews. MongoDB stores the data.
+
+Built with FastAPI, Motor (async MongoDB driver), Pydantic, Argon2 password hashing (pwdlib), and JWT auth (PyJWT).
+
+## Requirements
+- Python 3.10 or newer (the code uses `str | None` type hints)
+- A running MongoDB server (local install or Atlas)
+
+## Setup
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # then fill in the values
+```
+
+`.env` settings:
+
+| Variable | Purpose |
+|---|---|
+| `MONGO_URI` | MongoDB connection string |
+| `DB_NAME` | Database used by the app |
+| `JWT_SECRET_KEY` | Secret used to sign tokens (use a long random string) |
+| `JWT_ALGORITHM` | Signing algorithm, default `HS256` |
+| `JWT_EXPIRE_MINUTES` | Token lifetime, default 60 |
+| `SEED_ADMIN_PASSWORD` / `SEED_USER_PASSWORD` | Passwords for the accounts `seed.py` creates |
+| `TEST_DB_NAME` | Database the tests use; must end in `_test` |
+
+## Run
+```bash
+python seed.py                     # creates the "admin" and "user" accounts (safe to rerun)
+uvicorn app.app:app --reload
+```
+Interactive docs: http://127.0.0.1:8000/docs
+
+Admin accounts can only be created by `seed.py`; registering through the API always creates a regular user.
+
+## Tests
+```bash
+pytest -v
+```
+Tests run against `TEST_DB_NAME` (default `movie_db_test`), which is emptied between tests and dropped at the end. They refuse to start if the name doesn't end in `_test`.
+
+## Endpoints
+| Method | Path | Auth |
+|---|---|---|
+| GET | `/` | Public (health check) |
+| GET | `/api/v1/movies/?title=&genre=&year=&page=&limit=` | Public |
+| GET | `/api/v1/movies/{movie_id}` | Public |
+| POST | `/api/v1/movies/` | Admin |
+| PATCH | `/api/v1/movies/{movie_id}` | Admin |
+| DELETE | `/api/v1/movies/{movie_id}` (also deletes its reviews) | Admin |
+| POST | `/api/v1/users/register` | Public |
+| POST | `/api/v1/users/login` | Public (returns a Bearer token) |
+| GET | `/api/v1/users/me` | Logged in |
+| GET | `/api/v1/movies/{movie_id}/reviews?page=&limit=` | Public |
+| POST | `/api/v1/movies/{movie_id}/reviews` | Logged in (one review per movie) |
+| GET | `/api/v1/reviews/{review_id}` | Public |
+| PATCH | `/api/v1/reviews/{review_id}` | Review owner only |
+| DELETE | `/api/v1/reviews/{review_id}` | Review owner or admin |
+
+Send the token as `Authorization: Bearer <token>`.
+
+## Indexes
+Created on startup in `app/database.py`:
+- `movies`: text index on `title`, plus indexes on `genres` and `release_date`
+- `users`: unique index on `username`
+- `reviews`: unique index on `(movie_id, user_id)`, plus an index on `movie_id`
