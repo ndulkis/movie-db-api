@@ -1,8 +1,9 @@
 import re
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from bson import ObjectId
 from app.database import movies as movies_collection
 from app.pydantic_schemas.movie import MovieCreate, MovieUpdate
+from app.security import require_admin
 
 router = APIRouter(prefix="/api/v1/movies", tags=["Movies"])
 
@@ -73,7 +74,7 @@ async def get_movie(movie_id: str):
 
 # Create a movie endpoint
 
-@router.post("/", status_code=201)
+@router.post("/", status_code=201, dependencies=[Depends(require_admin)])
 async def create_movie(movie: MovieCreate):
 
     movie_data = movie.model_dump(mode="json")
@@ -90,7 +91,7 @@ async def create_movie(movie: MovieCreate):
 
 # Update a movie endpoint
 
-@router.patch("/{movie_id}")
+@router.patch("/{movie_id}", dependencies=[Depends(require_admin)])
 async def update_movie(movie_id: str, movie: MovieUpdate):
 
     if not ObjectId.is_valid(movie_id):
@@ -133,7 +134,7 @@ async def update_movie(movie_id: str, movie: MovieUpdate):
 
 # Delete a movie endpoint
 
-@router.delete("/{movie_id}", status_code=204)
+@router.delete("/{movie_id}", status_code=204, dependencies=[Depends(require_admin)])
 async def delete_movie(movie_id: str):
 
     if not ObjectId.is_valid(movie_id):

@@ -1,8 +1,8 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pymongo.errors import DuplicateKeyError
 from app.database import users as users_collection
-from app.pydantic_schemas.user import UserCreate
-from app.security import hash_password
+from app.pydantic_schemas.user import UserCreate, UserLogin
+from app.security import create_access_token, get_current_user, hash_password, verify_password
 
 router = APIRouter(prefix="/api/v1/users", tags=["Users"])
 
@@ -30,3 +30,25 @@ async def register_user(user: UserCreate):
         "username": user.username,
         "role": "user"
     }
+
+
+@router.post("/login")
+async def login_user(credentials: UserLogin):
+
+    user = await users_collection.find_one({"username": credentials.username})
+
+    if user is None or not verify_password(credentials.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password"
+        )
+
+    return {
+        "access_token": create_access_token(str(user["_id"]), user["username"], user["role"]),
+        "token_type": "bearer"
+    }
+
+
+@router.get("/me")
+async def get_me(current_user: dict = Depends(get_current_user)):
+    return current_user
