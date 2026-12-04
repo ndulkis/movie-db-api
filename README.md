@@ -66,4 +66,4 @@ Send the token as `Authorization: Bearer <token>`.
 Created on startup in `app/database.py`:
 - `movies`: text index on `title`, plus indexes on `genres` and `release_date`
 - `users`: unique index on `username`
-- `reviews`: unique index on `(movie_id, user_id)`, plus an index on `movie_id`
+- `reviews`: unique index on `(movie_id, user_id)`, an index on `movie_id`, and an index on `(movie_id, _id)` for paging through a movie's reviews

@@ -32,3 +32,5 @@ async def create_indexes():
     # Review indexes
     await reviews.create_index([("movie_id", 1), ("user_id", 1)], unique=True)
     await reviews.create_index("movie_id")
+    # Lets the reviews list filter by movie and page in _id order straight from the index
+    await reviews.create_index([("movie_id", 1), ("_id", 1)])
