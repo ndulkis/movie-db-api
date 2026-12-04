@@ -42,6 +42,14 @@ pytest -v
 ```
 Tests run against `TEST_DB_NAME` (default `movie_db_test`), which is emptied between tests and dropped at the end. They refuse to start if the name doesn't end in `_test`.
 
+## Benchmarks
+The scaling numbers in our report come from two scripts. Both use a throwaway `movie_db_bench` database that is dropped when they finish, and both need MongoDB running.
+```bash
+python -m benchmarks.query_bench   # document sizes, title search vs catalog size, deep pages, reviews index before/after
+python -m benchmarks.login_bench   # Argon2 timing and how a burst of 20 logins affects a movie search
+```
+`query_bench` uses a fixed random seed, so its document counts repeat exactly; timings vary by machine. To see `login_bench` before the Argon2 thread fix, run it on commit `cffa6a3`.
+
 ## Endpoints
 | Method | Path | Auth |
 |---|---|---|
