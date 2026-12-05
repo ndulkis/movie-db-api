@@ -1,5 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
+from app.rate_limiter import check_login_rate_limit
 from pymongo.errors import DuplicateKeyError
 from app.database import users as users_collection
 from app.pydantic_schemas.user import UserCreate, UserLogin
@@ -33,9 +34,11 @@ async def register_user(user: UserCreate):
         "role": "user"
     }
 
-
 @router.post("/login")
-async def login_user(credentials: UserLogin):
+async def login_user(credentials: UserLogin, request: Request):
+
+    client_ip = request.client.host if request.client else "unknown"
+    check_login_rate_limit(client_ip)
 
     user = await users_collection.find_one({"username": credentials.username})
 

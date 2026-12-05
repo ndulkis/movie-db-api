@@ -55,3 +55,6 @@ logs/
 # Operating System files
 .DS_Store
 Thumbs.db
+
+# Local Python virtual environment
+/.venv312/

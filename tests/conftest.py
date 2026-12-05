@@ -18,6 +18,7 @@ import pytest  # noqa: E402
 from app.app import app  # noqa: E402
 from app.database import client, create_indexes, movies, reviews, settings, users  # noqa: E402
 from app.security import hash_password  # noqa: E402
+from app.rate_limiter import login_attempts  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -61,3 +62,9 @@ async def user_token(async_client):
     r = await async_client.post("/api/v1/users/register", json={"username": "regular", "password": "userpass123"})
     assert r.status_code == 201
     return await login(async_client, "regular", "userpass123")
+
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    login_attempts.clear()
+    yield
+    login_attempts.clear()
