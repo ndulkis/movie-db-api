@@ -5,6 +5,7 @@ import asyncio
 import os
 import statistics
 import time
+from unittest.mock import patch
 
 os.environ["DB_NAME"] = "movie_db_bench"
 os.environ.setdefault("MONGO_URI", "mongodb://localhost:27017")
@@ -57,4 +58,7 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Isolate Argon2 performance from login rate limiting.
+    with patch("app.routers.users.check_login_rate_limit",
+               return_value=None):
+        asyncio.run(main())
